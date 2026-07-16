@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGPA Blueprint — একাডেমিক লেজার</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Bengali:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A1F33;
+    --blueprint:#0F2E4A;
+    --panel:#123B5E;
+    --gridline: rgba(111,227,255,0.09);
+    --gridline-strong: rgba(111,227,255,0.16);
+    --cyan:#6FE3FF;
+    --cyan-dim:#3E93AD;
+    --paper:#EFF4F1;
+    --paper-dim:#D8E3E0;
+    --amber:#E8A33D;
+    --danger:#E8615D;
+    --text:#DCEAF2;
+    --text-muted:#82A8C2;
+    --text-faint:#4F7690;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, var(--gridline) 0px, var(--gridline) 1px, transparent 1px, transparent 32px),
+      repeating-linear-gradient(90deg, var(--gridline) 0px, var(--gridline) 1px, transparent 1px, transparent 32px),
+      radial-gradient(ellipse at 20% 0%, #133C5F 0%, var(--ink) 55%);
+    color:var(--text);
+    font-family:'IBM Plex Sans', 'IBM Plex Sans Bengali', sans-serif;
+    min-height:100vh;
+    padding:28px 18px 80px;
+    position:relative;
+  }
+  .bn{ font-family:'IBM Plex Sans Bengali','IBM Plex Sans',sans-serif; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  .disp{ font-family:'Space Grotesk', sans-serif; }
+
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  /* ---------- HEADER ---------- */
+  header.hero{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:24px;
+    border-bottom:1.5px solid var(--gridline-strong);
+    padding-bottom:22px; margin-bottom:8px; flex-wrap:wrap;
+  }
+  .hero-left .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.22em;
+    color:var(--cyan-dim); text-transform:uppercase; margin-bottom:10px;
+  }
+  .hero-left .eyebrow::before{ content:"◈ "; color:var(--cyan); }
+  h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(30px,5vw,52px);
+    margin:0; color:#F3F9FC; line-height:1.02; letter-spacing:-0.01em;
+  }
+  h1 span.accent{ color:var(--cyan); }
+  .hero-left p.sub{
+    margin:10px 0 0; color:var(--text-muted); font-size:14.5px; max-width:520px; line-height:1.55;
+  }
+  .stamp{
+    border:1.5px solid var(--gridline-strong); background:rgba(20,52,80,0.55);
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text-muted);
+    min-width:230px;
+  }
+  .stamp .row{ display:flex; justify-content:space-between; padding:6px 10px; border-top:1px solid var(--gridline-strong); }
+  .stamp .row:first-child{ border-top:none; background:rgba(111,227,255,0.06); }
+  .stamp .row span:first-child{ color:var(--text-faint); letter-spacing:.06em; }
+  .stamp .row span:last-child{ color:var(--cyan); font-weight:600; }
+
+  /* ---------- SECTION SHELL ---------- */
+  .sheet{ margin-top:34px; }
+  .sheet-head{ display:flex; align-items:baseline; gap:12px; margin-bottom:14px; }
+  .sheet-num{
+    font-family:'IBM Plex Mono',monospace; color:var(--ink); background:var(--cyan);
+    font-size:12px; font-weight:700; padding:2px 8px; border-radius:1px; letter-spacing:.04em;
+  }
+  .sheet-title{ font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:600; color:#F3F9FC; }
+  .sheet-title .bn-sub{ font-family:'IBM Plex Sans Bengali',sans-serif; font-weight:400; font-size:13px; color:var(--text-faint); margin-left:8px; }
+  .card{
+    background:rgba(15,46,74,0.6); border:1px solid var(--gridline-strong);
+    border-radius:var(--radius); padding:20px 22px;
+  }
+
+  /* ---------- COURSE BANK ---------- */
+  .bank-form{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.1em; color:var(--text-faint); text-transform:uppercase; }
+  input, select{
+    background:var(--ink); border:1px solid var(--gridline-strong); color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:13.5px; padding:9px 10px; border-radius:1px;
+    outline:none; min-width:0;
+  }
+  input:focus, select:focus, button:focus-visible{
+    border-color:var(--cyan); box-shadow:0 0 0 2px rgba(111,227,255,0.18);
+  }
+  input::placeholder{ color:var(--text-faint); }
+  .field.grow input{ width:100%; }
+  #course-name{ min-width:220px; }
+  #course-credit{ width:100px; }
+
+  button{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; letter-spacing:.03em;
+    border-radius:1px; cursor:pointer; border:1px solid var(--cyan-dim); background:transparent;
+    color:var(--cyan); padding:9px 16px; transition:background .12s, color .12s;
+  }
+  button:hover{ background:rgba(111,227,255,0.1); }
+  button.primary{ background:var(--cyan); color:var(--ink); border-color:var(--cyan); font-weight:600; }
+  button.primary:hover{ background:#8CEAFF; }
+  button.ghost-danger{ border-color:rgba(232,97,93,0.5); color:var(--danger); }
+  button.ghost-danger:hover{ background:rgba(232,97,93,0.12); }
+  button.small{ padding:5px 10px; font-size:11.5px; }
+  button:disabled{ opacity:.35; cursor:not-allowed; }
+
+  table{ width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:13px; }
+  thead th{
+    text-align:left; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); font-weight:500; padding:8px 10px; border-bottom:1px solid var(--gridline-strong);
+  }
+  tbody td{ padding:9px 10px; border-bottom:1px solid var(--gridline); color:var(--text); vertical-align:middle; }
+  tbody tr:hover{ background:rgba(111,227,255,0.04); }
+  .empty-row td{ color:var(--text-faint); font-style:italic; text-align:center; padding:22px 10px; }
+  .credit-badge{
+    display:inline-block; background:rgba(232,163,61,0.14); color:var(--amber);
+    border:1px solid rgba(232,163,61,0.4); padding:1px 7px; font-size:11.5px; border-radius:1px;
+  }
+  .grade-badge{
+    display:inline-block; padding:2px 9px; border-radius:1px; font-weight:700; font-size:12px;
+    border:1px solid var(--cyan-dim); color:var(--cyan);
+  }
+  .grade-badge.fail{ border-color:rgba(232,97,93,0.6); color:var(--danger); }
+
+  /* ---------- SEMESTERS ---------- */
+  .sem-block + .sem-block{ margin-top:18px; }
+  .sem-block{
+    background:rgba(15,46,74,0.6); border:1px solid var(--gridline-strong); border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .sem-title-bar{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 20px;
+    background:rgba(111,227,255,0.05); border-bottom:1px solid var(--gridline-strong); flex-wrap:wrap; gap:10px;
+  }
+  .sem-name-input{
+    background:transparent; border:none; color:#F3F9FC; font-family:'Space Grotesk',sans-serif;
+    font-size:17px; font-weight:600; padding:2px 4px; border-bottom:1px dashed transparent;
+  }
+  .sem-name-input:focus{ border-bottom:1px dashed var(--cyan); }
+  .sem-meta{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .sgpa-readout{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--text-muted); }
+  .sgpa-readout b{ color:var(--cyan); font-size:17px; margin-left:4px; }
+  .sem-body{ padding:16px 20px 20px; }
+  .add-course-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
+
+  .add-semester-wrap{ margin-top:16px; text-align:center; }
+  .add-semester-wrap button{ width:100%; padding:13px; border-style:dashed; }
+
+  /* ---------- SUMMARY ---------- */
+  .summary-grid{ display:grid; grid-template-columns:280px 1fr; gap:20px; }
+  @media (max-width:820px){ .summary-grid{ grid-template-columns:1fr; } }
+  .cgpa-panel{
+    background:linear-gradient(160deg, rgba(111,227,255,0.1), rgba(15,46,74,0.7));
+    border:1px solid var(--gridline-strong); border-radius:var(--radius);
+    padding:24px; display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .cgpa-label{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.14em; color:var(--text-faint); text-transform:uppercase; }
+  .cgpa-value{ font-family:'Space Grotesk',sans-serif; font-size:64px; font-weight:700; color:var(--cyan); line-height:1; margin:10px 0; text-shadow:0 0 26px rgba(111,227,255,0.35); }
+  .cgpa-scale{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-faint); }
+  .stat-row{ display:flex; gap:22px; margin-top:18px; flex-wrap:wrap; }
+  .stat{ }
+  .stat .n{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:#F3F9FC; }
+  .stat .l{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text-faint); letter-spacing:.08em; text-transform:uppercase; }
+  .chart-panel{
+    background:rgba(15,46,74,0.6); border:1px solid var(--gridline-strong); border-radius:var(--radius);
+    padding:18px 20px 8px; display:flex; flex-direction:column;
+  }
+  .chart-panel .chart-title{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--text-faint); text-transform:uppercase; margin-bottom:8px; }
+  .chart-holder{ position:relative; flex:1; min-height:180px; }
+
+  /* ---------- FOOTER TITLE BLOCK (watermark) ---------- */
+  footer{ margin-top:56px; }
+  .titleblock{
+    border:1.5px solid var(--gridline-strong); background:rgba(10,26,42,0.7);
+    display:grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; font-family:'IBM Plex Mono',monospace;
+  }
+  @media (max-width:700px){ .titleblock{ grid-template-columns:1fr 1fr; } }
+  .tb-cell{ padding:10px 14px; border-left:1px solid var(--gridline-strong); }
+  .tb-cell:first-child{ border-left:none; }
+  .tb-cell .tb-label{ font-size:9.5px; letter-spacing:.12em; color:var(--text-faint); text-transform:uppercase; }
+  .tb-cell .tb-value{ font-size:13px; color:var(--text); margin-top:4px; }
+  .tb-cell input{ width:100%; background:transparent; border:none; padding:0; font-size:13px; color:var(--cyan); margin-top:3px; }
+  .tb-cell input::placeholder{ color:var(--text-faint); }
+  .watermark-diag{
+    position:fixed; top:38%; left:50%; transform:translate(-50%,-50%) rotate(-18deg);
+    font-family:'Space Grotesk',sans-serif; font-size:min(14vw,190px); font-weight:700;
+    color:rgba(111,227,255,0.028); letter-spacing:.02em; pointer-events:none; z-index:0;
+    white-space:nowrap; user-select:none;
+  }
+  .credit-line{ text-align:center; margin-top:14px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text-faint); letter-spacing:.05em; }
+
+  ::-webkit-scrollbar{ height:8px; width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--gridline-strong); border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="watermark-diag">KUET · CGPA</div>
+<div class="wrap" style="position:relative; z-index:1;">
+
+  <header class="hero">
+    <div class="hero-left">
+      <div class="eyebrow">Academic Load Calculation Sheet</div>
+      <h1>CGPA <span class="accent">Blueprint</span></h1>
+      <p class="sub bn">নিজের কোর্স ডেটাবেজ তৈরি করুন, প্রতি সেমিস্টারে গ্রেড বসান — SGPA আর CGPA নিজে থেকেই হিসাব হয়ে যাবে। ইঞ্জিনিয়ারিং প্রিসিশনে ডিজাইন করা একটি একাডেমিক ক্যালকুলেটর।</p>
+    </div>
+    <div class="stamp">
+      <div class="row"><span>DOCUMENT</span><span>TRANSCRIPT-CALC</span></div>
+      <div class="row"><span>SCALE</span><span>0.00 — 4.00</span></div>
+      <div class="row"><span>SYSTEM</span><span>KUET GRADE MAP</span></div>
+      <div class="row"><span>REV</span><span>v1.0 · 2026</span></div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: COURSE BANK -->
+  <section class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-num">01</span>
+      <span class="sheet-title">Course Bank <span class="bn-sub">— কোর্স ডেটাবেজ, যেকোনো সময় আপডেট করা যাবে</span></span>
+    </div>
+    <div class="card">
+      <div class="bank-form">
+        <div class="field grow">
+          <label for="course-name">Course Name</label>
+          <input id="course-name" type="text" placeholder="e.g. EEE 1107 — Basic Electrical Eng.">
+        </div>
+        <div class="field">
+          <label for="course-credit">Credit</label>
+          <input id="course-credit" type="number" min="0.5" max="6" step="0.25" placeholder="3.00">
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="primary" onclick="addCourse()">+ Add to Bank</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th style="width:56%">Course</th><th>Credit</th><th style="text-align:right">Action</th></tr>
+        </thead>
+        <tbody id="bank-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 2: SEMESTERS -->
+  <section class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-num">02</span>
+      <span class="sheet-title">Semester Ledger <span class="bn-sub">— প্রতি সেমিস্টারে কোর্স বেছে গ্রেড বসান</span></span>
+    </div>
+    <div id="semesters-holder"></div>
+    <div class="add-semester-wrap">
+      <button onclick="addSemester()">+ Add Semester</button>
+    </div>
+  </section>
+
+  <!-- SECTION 3: SUMMARY -->
+  <section class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-num">03</span>
+      <span class="sheet-title">Result Summary <span class="bn-sub">— সামগ্রিক CGPA ও ট্রেন্ড</span></span>
+    </div>
+    <div class="summary-grid">
+      <div class="cgpa-panel">
+        <div>
+          <div class="cgpa-label">Cumulative GPA</div>
+          <div class="cgpa-value mono" id="cgpa-value">0.00</div>
+          <div class="cgpa-scale">on a 4.00 scale</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="stat-credits">0</div><div class="l">Credits Earned</div></div>
+          <div class="stat"><div class="n" id="stat-semesters">0</div><div class="l">Semesters</div></div>
+          <div class="stat"><div class="n" id="stat-courses">0</div><div class="l">Courses</div></div>
+        </div>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-title">SGPA Trend / Semester</div>
+        <div class="chart-holder"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">Student</div>
+        <input type="text" placeholder="Your name" id="tb-name">
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Department</div>
+        <input type="text" placeholder="e.g. CSE" id="tb-dept">
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Roll / ID</div>
+        <input type="text" placeholder="Roll no." id="tb-roll">
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Prepared</div>
+        <div class="tb-value" id="tb-date"></div>
+      </div>
+    </div>
+    <div class="credit-line">CGPA BLUEPRINT · DRAWN FOR PERSONAL ACADEMIC USE · GRADE MAP FOLLOWS STANDARD 4.00 SCALE UNIVERSITY SYSTEM</div>
+  </footer>
+
+</div>
+
+<script>
+/* ---------------- Grade map (standard BD engineering university 4.00 scale) ---------------- */
+const GRADES = [
+  {g:"A+", p:4.00}, {g:"A", p:3.75}, {g:"A-", p:3.50},
+  {g:"B+", p:3.25}, {g:"B", p:3.00}, {g:"B-", p:2.75},
+  {g:"C+", p:2.50}, {g:"C", p:2.25}, {g:"D", p:2.00}, {g:"F", p:0.00}
+];
+const gradePoint = g => (GRADES.find(x=>x.g===g)||{p:0}).p;
+
+/* ---------------- State (in-memory only) ---------------- */
+let bank = [];          // {id, name, credit}
+let semesters = [];     // {id, name, rows:[{courseId, grade}]}
+let bankSeq = 1, semSeq = 1;
+let trendChart = null;
+
+/* ---------------- Course Bank ---------------- */
+function addCourse(){
+  const nameEl = document.getElementById('course-name');
+  const creditEl = document.getElementById('course-credit');
+  const name = nameEl.value.trim();
+  const credit = parseFloat(creditEl.value);
+  if(!name){ nameEl.focus(); return; }
+  if(!credit || credit <= 0){ creditEl.focus(); return; }
+  bank.push({id: bankSeq++, name, credit: Math.round(credit*100)/100});
+  nameEl.value = ''; creditEl.value = '';
+  nameEl.focus();
+  renderBank(); renderAllSemesterSelects(); renderAll();
+}
+function removeCourse(id){
+  bank = bank.filter(c=>c.id!==id);
+  semesters.forEach(s=> s.rows = s.rows.filter(r=>r.courseId!==id));
+  renderBank(); renderSemesters(); renderAll();
+}
+function renderBank(){
+  const body = document.getElementById('bank-body');
+  if(bank.length===0){
+    body.innerHTML = `<tr class="empty-row"><td colspan="3">কোনো কোর্স যোগ করা হয়নি — উপরে নাম ও ক্রেডিট দিয়ে শুরু করুন।</td></tr>`;
+    return;
+  }
+  body.innerHTML = bank.map(c=>`
+    <tr>
+      <td>${escapeHtml(c.name)}</td>
+      <td><span class="credit-badge">${c.credit.toFixed(2)}</span></td>
+      <td style="text-align:right"><button class="small ghost-danger" onclick="removeCourse(${c.id})">Remove</button></td>
+    </tr>`).join('');
+}
+
+/* ---------------- Semesters ---------------- */
+function addSemester(){
+  semesters.push({id: semSeq++, name: `Semester ${semesters.length+1}`, rows: []});
+  renderSemesters(); renderAll();
+}
+function removeSemester(id){
+  semesters = semesters.filter(s=>s.id!==id);
+  renderSemesters(); renderAll();
+}
+function renameSemester(id, val){
+  const s = semesters.find(s=>s.id===id); if(s) s.name = val || s.name;
+  renderAll();
+}
+function addRow(semId){
+  const sel = document.getElementById(`course-select-${semId}`);
+  const gradeSel = document.getElementById(`grade-select-${semId}`);
+  const courseId = parseInt(sel.value);
+  const grade = gradeSel.value;
+  if(!courseId){ sel.focus(); return; }
+  const s = semesters.find(s=>s.id===semId);
+  if(s.rows.some(r=>r.courseId===courseId)) { sel.focus(); return; }
+  s.rows.push({courseId, grade});
+  renderSemesters(); renderAll();
+}
+function removeRow(semId, courseId){
+  const s = semesters.find(s=>s.id===semId);
+  s.rows = s.rows.filter(r=>r.courseId!==courseId);
+  renderSemesters(); renderAll();
+}
+function updateRowGrade(semId, courseId, grade){
+  const s = semesters.find(s=>s.id===semId);
+  const r = s.rows.find(r=>r.courseId===courseId);
+  if(r) r.grade = grade;
+  renderAll();
+}
+function sgpaOf(sem){
+  let totalPts=0, totalCred=0;
+  sem.rows.forEach(r=>{
+    const course = bank.find(c=>c.id===r.courseId);
+    if(!course) return;
+    totalPts += course.credit * gradePoint(r.grade);
+    totalCred += course.credit;
+  });
+  return totalCred>0 ? totalPts/totalCred : 0;
+}
+function courseSelectOptions(semId){
+  const s = semesters.find(s=>s.id===semId);
+  const used = new Set(s.rows.map(r=>r.courseId));
+  const avail = bank.filter(c=>!used.has(c.id));
+  if(avail.length===0) return `<option value="">— all courses added —</option>`;
+  return `<option value="">Select course…</option>` + avail.map(c=>`<option value="${c.id}">${escapeHtml(c.name)} (${c.credit.toFixed(2)} cr)</option>`).join('');
+}
+function gradeSelectOptions(){
+  return GRADES.map(g=>`<option value="${g.g}">${g.g} — ${g.p.toFixed(2)}</option>`).join('');
+}
+function renderAllSemesterSelects(){
+  semesters.forEach(s=>{
+    const sel = document.getElementById(`course-select-${s.id}`);
+    if(sel) sel.innerHTML = courseSelectOptions(s.id);
+  });
+}
+function renderSemesters(){
+  const holder = document.getElementById('semesters-holder');
+  if(semesters.length===0){
+    holder.innerHTML = `<div class="card" style="text-align:center; color:var(--text-faint); font-family:'IBM Plex Mono',monospace; font-size:13px;">এখনো কোনো সেমিস্টার যোগ করা হয়নি — নিচের বাটনে ক্লিক করুন।</div>`;
+    return;
+  }
+  holder.innerHTML = semesters.map(s=>{
+    const sg = sgpaOf(s);
+    const cred = s.rows.reduce((sum,r)=>{ const c=bank.find(c=>c.id===r.courseId); return sum+(c?c.credit:0); },0);
+    const rows = s.rows.length===0
+      ? `<tr class="empty-row"><td colspan="4">কোনো কোর্স যোগ হয়নি</td></tr>`
+      : s.rows.map(r=>{
+          const c = bank.find(c=>c.id===r.courseId);
+          if(!c) return '';
+          const isFail = r.grade==='F';
+          return `<tr>
+            <td>${escapeHtml(c.name)}</td>
+            <td><span class="credit-badge">${c.credit.toFixed(2)}</span></td>
+            <td>
+              <select onchange="updateRowGrade(${s.id}, ${c.id}, this.value)" style="padding:5px 8px; font-size:12.5px;">
+                ${GRADES.map(g=>`<option value="${g.g}" ${g.g===r.grade?'selected':''}>${g.g} (${g.p.toFixed(2)})</option>`).join('')}
+              </select>
+            </td>
+            <td style="text-align:right"><button class="small ghost-danger" onclick="removeRow(${s.id}, ${c.id})">Remove</button></td>
+          </tr>`;
+        }).join('');
+    return `
+    <div class="sem-block">
+      <div class="sem-title-bar">
+        <input class="sem-name-input" value="${escapeHtml(s.name)}" onchange="renameSemester(${s.id}, this.value)">
+        <div class="sem-meta">
+          <span class="sgpa-readout mono">${cred.toFixed(2)} cr · SGPA<b>${sg.toFixed(2)}</b></span>
+          <button class="small ghost-danger" onclick="removeSemester(${s.id})">Delete Semester</button>
+        </div>
+      </div>
+      <div class="sem-body">
+        <div class="add-course-row">
+          <div class="field grow" style="min-width:220px;">
+            <label>Course</label>
+            <select id="course-select-${s.id}">${courseSelectOptions(s.id)}</select>
+          </div>
+          <div class="field">
+            <label>Grade</label>
+            <select id="grade-select-${s.id}">${gradeSelectOptions()}</select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button onclick="addRow(${s.id})">+ Add Row</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th style="width:50%">Course</th><th>Credit</th><th>Grade</th><th style="text-align:right">Action</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Summary + Chart ---------------- */
+function renderAll(){
+  let totalPts=0, totalCred=0, totalCourses=0;
+  const trend = [];
+  semesters.forEach(s=>{
+    let semPts=0, semCred=0;
+    s.rows.forEach(r=>{
+      const c = bank.find(c=>c.id===r.courseId);
+      if(!c) return;
+      semPts += c.credit * gradePoint(r.grade);
+      semCred += c.credit;
+      totalCourses++;
+    });
+    totalPts += semPts; totalCred += semCred;
+    trend.push({label:s.name, sgpa: semCred>0 ? semPts/semCred : 0});
+  });
+  const cgpa = totalCred>0 ? totalPts/totalCred : 0;
+  document.getElementById('cgpa-value').textContent = cgpa.toFixed(2);
+  document.getElementById('stat-credits').textContent = totalCred.toFixed(2).replace(/\.00$/,'');
+  document.getElementById('stat-semesters').textContent = semesters.length;
+  document.getElementById('stat-courses').textContent = totalCourses;
+  updateChart(trend);
+}
+
+function updateChart(trend){
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  const labels = trend.map(t=>t.label);
+  const data = trend.map(t=>Math.round(t.sgpa*100)/100);
+  if(trendChart){
+    trendChart.data.labels = labels;
+    trendChart.data.datasets[0].data = data;
+    trendChart.update();
+    return;
+  }
+  trendChart = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{
+      label:'SGPA',
+      data,
+      borderColor:'#6FE3FF',
+      backgroundColor:'rgba(111,227,255,0.12)',
+      pointBackgroundColor:'#E8A33D',
+      pointBorderColor:'#0A1F33',
+      pointRadius:4,
+      pointHoverRadius:6,
+      borderWidth:2,
+      tension:0.35,
+      fill:true,
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false},
+        tooltip:{ backgroundColor:'#0F2E4A', borderColor:'#6FE3FF', borderWidth:1, titleFont:{family:'IBM Plex Mono'}, bodyFont:{family:'IBM Plex Mono'} } },
+      scales:{
+        y:{ min:0, max:4, ticks:{ color:'#82A8C2', font:{family:'IBM Plex Mono', size:10}, stepSize:1 }, grid:{ color:'rgba(111,227,255,0.09)' } },
+        x:{ ticks:{ color:'#82A8C2', font:{family:'IBM Plex Mono', size:10} }, grid:{ color:'rgba(111,227,255,0.05)' } }
+      }
+    }
+  });
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------- Init ---------------- */
+document.getElementById('tb-date').textContent = new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+
+// seed with a couple of example KUET courses so the sheet isn't empty on load
+bank.push({id:bankSeq++, name:'EEE 1107 — Basic Electrical Engineering', credit:3.00});
+bank.push({id:bankSeq++, name:'EEE 1207 — Basic Electrical Engineering Sessional', credit:0.75});
+bank.push({id:bankSeq++, name:'Math 1101 — Differential Calculus', credit:3.00});
+
+renderBank();
+renderSemesters();
+renderAll();
+</script>
+</body>
+</html>
